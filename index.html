@@ -370,7 +370,7 @@
                                 <span>Configuração de Certificados e Declarações</span>
                             </span>
                         </button>
-                        <button onclick="App.navigate('emissao-certificados')" data-tab="emissao-certificados" class="nav-btn w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+                        <button onclick="App.navigate('certificados')" data-tab="emissao-certificados" class="nav-btn w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition text-left">
                             <span class="flex items-center gap-3">
                                 <i data-lucide="award" class="w-4 h-4"></i>
                                 <span>Emissão de Certificados</span>
@@ -917,6 +917,7 @@
                                 </div>
                                 <div class="flex flex-wrap gap-1.5 mb-2">
                                     <button type="button" onclick="App.inserirTagDeclaracao('{{ALUNO}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{ALUNO}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{MATRICULA}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{MATRICULA}}</button>
                                     <button type="button" onclick="App.inserirTagDeclaracao('{{CPF}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{CPF}}</button>
                                     <button type="button" onclick="App.inserirTagDeclaracao('{{TURMA}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{TURMA}}</button>
                                     <button type="button" onclick="App.inserirTagDeclaracao('{{NIVEL}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{NIVEL}}</button>
@@ -1657,7 +1658,9 @@
                         nome: 'Prof.ª Dra. Helena Cristina Souza',
                         cargo: 'Coordenadora do Curso de Libras • Mat. 10110',
                         email: 'coordenacao@educar.rn.gov.br',
-                        senha: 'admin'
+                        senha: 'admin',
+                        direcaoNome: 'Direção Geral — CAS Natal',
+                        direcaoCargo: 'Direção do CAS Natal • SEEC-RN'
                     },
                     settings: {
                         maxAulas: 40,
@@ -2035,7 +2038,9 @@
                         nome: 'Prof.ª Dra. Helena Cristina Souza',
                         cargo: 'Coordenadora do Curso de Libras • Mat. 10110',
                         email: 'coordenacao@educar.rn.gov.br',
-                        senha: 'admin'
+                        senha: 'admin',
+                        direcaoNome: 'Direção Geral — CAS Natal',
+                        direcaoCargo: 'Direção do CAS Natal • SEEC-RN'
                     },
                     settings: {
                         maxAulas: 40,
@@ -2141,7 +2146,7 @@
                             numero: 1,
                             data: '2026-03-02',
                             conteudo: 'Aula Inaugural: Cultura Surda, Alfabeto Manual e Cumprimentos',
-                            presencas: { aluno_1: true, aluno_2: true }
+                            presencas: { aluno_1: { h1: true, h2: true }, aluno_2: { h1: true, h2: true } }
                         },
                         {
                             id: 'aula_2',
@@ -2149,7 +2154,7 @@
                             numero: 2,
                             data: '2026-03-04',
                             conteudo: 'Parâmetros da Libras (CM, PA, M, Or, ENM) e Pronomes',
-                            presencas: { aluno_1: true, aluno_2: false }
+                            presencas: { aluno_1: { h1: true, h2: true }, aluno_2: { h1: false, h2: false } }
                         },
                         {
                             id: 'aula_3',
@@ -2157,7 +2162,7 @@
                             numero: 1,
                             data: '2026-03-03',
                             conteudo: 'Revisão Estrutural e Uso do Espaço Sintático em Libras',
-                            presencas: { aluno_4: true }
+                            presencas: { aluno_4: { h1: true, h2: true } }
                         }
                     ],
                     archivedClasses: [
@@ -5223,6 +5228,45 @@
                 const cargaTotalModulo = Number(settings.maxAulas || 40) + Number(settings.maxHorasExtras || 30);
                 const codigoAutenticidade = `DECL-${String(student.matricula).replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}-${String(turma.periodo || '2026').replace(/[^a-zA-Z0-9]/g, '')}`;
 
+                // Obtém o texto editável (textarea atual ou salvo no leiaute)
+                const layoutSalvo = settings.declaracaoLayout || (() => {
+                    try {
+                        const saved = localStorage.getItem('sigcas_declaracao_layout');
+                        return saved ? JSON.parse(saved) : {};
+                    } catch (err) {
+                        return {};
+                    }
+                })();
+                const templatePadrao =
+                    'Declaramos para os devidos fins que {{ALUNO}}, matrícula nº {{MATRICULA}}, inscrito(a) no CPF nº {{CPF}}, ' +
+                    'encontra-se regularmente matriculado(a) na turma {{TURMA}} ({{NIVEL}}), ' +
+                    'com carga horária de {{CARGA_HORARIA}} horas, no período de {{PERIODO}}.\n\n' +
+                    'Por ser verdade, firmamos a presente declaração.\n\n' +
+                    'Natal/RN, {{DATA}}.';
+
+                const textareaEl = document.getElementById('decl-texto-template');
+                let textoEditavel = (textareaEl && textareaEl.value.trim()) ? textareaEl.value : (layoutSalvo.textoTemplate || templatePadrao);
+
+                const mapaTags = {
+                    '{{ALUNO}}': this.getDisplayName(student, true),
+                    '{{MATRICULA}}': student.matricula || '',
+                    '{{CPF}}': student.cpf || student.matricula || '',
+                    '{{TURMA}}': turma.nome || '',
+                    '{{NIVEL}}': turma.nivel || '',
+                    '{{CARGA_HORARIA}}': String(cargaTotalModulo),
+                    '{{PERIODO}}': turma.periodo || '2026.1',
+                    '{{DATA}}': dataExtenso,
+                    '{{FINALIDADE}}': finalidade || 'fins de comprovação de vínculo estudantil',
+                    '{{DIRECAO}}': coordinator?.direcaoNome || 'Direção Geral — CAS Natal',
+                    '{{COORDENADOR}}': coordinator?.nome || 'Coordenação do Curso de Libras'
+                };
+
+                Object.entries(mapaTags).forEach(([tag, val]) => {
+                    textoEditavel = textoEditavel.split(tag).join(val);
+                });
+
+                const textoFormatadoHtml = this.escapeHtml(textoEditavel).replace(/\n/g, '<br>');
+
                 document.getElementById('declaracao-matricula-body').innerHTML = `
                     <!-- Cabeçalho Oficial -->
                     <div class="border-b-2 border-[#0F294A] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -5257,46 +5301,10 @@
                         <h2 class="text-2xl font-extrabold uppercase tracking-widest text-[#0F172A]">Declaração de Matrícula</h2>
                     </div>
 
-                    <!-- Texto Formal -->
+                    <!-- Texto Editável da Declaração -->
                     <div class="text-sm text-[#0F172A] leading-relaxed text-justify space-y-4 px-2">
-                        <p>
-                            Declaramos, para os devidos fins de direito e especificamente para <strong>${this.escapeHtml(finalidade)}</strong>, que
-                            <strong>${this.getDisplayName(student, true)}</strong>, inscrito(a) sob a matrícula/CPF <strong>${this.escapeHtml(student.matricula)}</strong>,
-                            encontra-se <strong>regularmente matriculado(a) e com frequência ativa</strong> no Curso de Língua Brasileira de Sinais (Libras)
-                            promovido pelo <strong>Centro de Atendimento ao Surdo de Natal (CAS Natal / SEEC-RN)</strong>.
-                        </p>
+                        <p>${textoFormatadoHtml}</p>
                     </div>
-
-                    <!-- Quadro de Dados da Matrícula -->
-                    <div class="bg-[#F0F5FA] rounded-2xl border border-[#CBD5E1] p-5 space-y-3 text-xs">
-                        <p class="font-extrabold uppercase tracking-wider text-[#0F294A] border-b border-[#CBD5E1] pb-2">Dados do Vínculo Acadêmico Ativo</p>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase text-[#334155]">Curso / Nível</span>
-                                <span class="font-extrabold text-[#0F172A]">Curso de Libras — Nível ${this.escapeHtml(turma.nivel)}</span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase text-[#334155]">Turma / Período Letivo</span>
-                                <span class="font-extrabold text-[#0F172A]">${this.escapeHtml(turma.nome)} (${this.escapeHtml(turma.periodo || '2026.1')})</span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase text-[#334155]">Turno e Dias de Aula</span>
-                                <span class="font-extrabold text-[#0F172A]">${this.escapeHtml(turma.turno)} — ${(turma.dias || []).join(' e ')}</span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase text-[#334155]">Carga Horária do Módulo</span>
-                                <span class="font-extrabold text-[#0F172A]">${cargaTotalModulo}h (${settings.maxAulas}h aula + ${settings.maxHorasExtras}h atividades supl.)</span>
-                            </div>
-                            <div class="sm:col-span-2">
-                                <span class="block text-[10px] font-bold uppercase text-[#334155]">Professor(a) Responsável</span>
-                                <span class="font-extrabold text-[#0F172A]">${professor ? this.escapeHtml(professor.nome) : 'Corpo Docente CAS Natal'}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <p class="text-right text-xs text-[#334155] pt-2">
-                        Natal/RN, ${dataExtenso}.
-                    </p>
 
                     <!-- Assinaturas -->
                     <div class="pt-14 grid grid-cols-1 sm:grid-cols-2 gap-8 text-center text-xs text-[#334155]">
@@ -5962,6 +5970,7 @@
                 const dataHoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
                 const mapa = {
                     '{{ALUNO}}': dadosAluno.nome || 'NOME DO(A) ALUNO(A)',
+                    '{{MATRICULA}}': dadosAluno.matricula || '2026100000',
                     '{{CPF}}': dadosAluno.cpf || '000.000.000-00',
                     '{{TURMA}}': dadosAluno.turma || 'TURMA EXEMPLO',
                     '{{NIVEL}}': dadosAluno.nivel || 'Básico I',
