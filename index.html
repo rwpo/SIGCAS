@@ -115,6 +115,54 @@
                 break-after: auto;
             }
         }
+
+        .decl-sheet {
+            width: 100%;
+            max-width: 794px;
+            aspect-ratio: 210 / 297;
+            position: relative;
+            background-color: #FFFFFF;
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        @media print {
+            body.printing-declaracao {
+                width: 210mm !important;
+                height: 297mm !important;
+            }
+        }
+    
+        /* Leiaute da Declaração — Formato Retrato A4 */
+        .decl-a4-retrato {
+            position: relative;
+            width: 210mm;
+            min-height: 297mm;
+            background-color: #ffffff;
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            background-position: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+            margin: 0 auto;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+        .decl-texto-sobreposto {
+            white-space: pre-wrap;
+            text-align: justify;
+            color: #0F172A;
+            font-family: 'Georgia', serif;
+        }
+        @media print {
+            .decl-a4-retrato {
+                box-shadow: none;
+                margin: 0;
+                width: 210mm;
+                height: 297mm;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F0F5FA] text-[#0F172A] antialiased">
@@ -196,6 +244,21 @@
                             <span class="text-[10px] text-[#334155]">1 clique</span>
                         </div>
                         <div id="login-demo-accounts" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+                    </div>
+
+                    <!-- Validador Público de Certificado e Declaração (Sem Login) -->
+                    <div class="pt-4 border-t border-[#CBD5E1] space-y-2.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0F294A] flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-700"></i>
+                            <span>Validar Certificado ou Declaração</span>
+                        </span>
+                        <div class="flex gap-2">
+                            <input type="text" id="public-validator-code" placeholder="Código de validação ou matrícula (10 dígitos)" class="flex-1 px-3 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-xs font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                            <button type="button" onclick="App.validarDocumentoPublico()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#0F294A] hover:bg-[#1E3A5F] whitespace-nowrap">
+                                Validar
+                            </button>
+                        </div>
+                        <div id="public-validator-result" class="hidden p-3 rounded-xl text-xs border"></div>
                     </div>
                 </div>
             </div>
@@ -303,8 +366,14 @@
                         </button>
                         <button onclick="App.navigate('certificados')" data-tab="certificados" class="nav-btn w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition text-left">
                             <span class="flex items-center gap-3">
+                                <i data-lucide="settings" class="w-4 h-4"></i>
+                                <span>Configuração de Certificados e Declarações</span>
+                            </span>
+                        </button>
+                        <button onclick="App.navigate('emissao-certificados')" data-tab="emissao-certificados" class="nav-btn w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+                            <span class="flex items-center gap-3">
                                 <i data-lucide="award" class="w-4 h-4"></i>
-                                <span>Certificados (Canva)</span>
+                                <span>Emissão de Certificados</span>
                             </span>
                             <span id="badge-nav-certificados" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-[#D1FAE5] text-[#065F46]">0</span>
                         </button>
@@ -789,6 +858,85 @@
                             </select>
                         </div>
 
+                        
+                        <!-- Leiaute da Declaração (Formato Retrato A4) -->
+                        <div class="bg-white p-6 rounded-2xl border border-[#CBD5E1] shadow-sm space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] pb-3">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-[#0F172A] flex items-center gap-2">
+                                        <i data-lucide="file-text" class="w-5 h-5 text-[#1D4ED8]"></i>
+                                        <span>Leiaute da Declaração (Formato Retrato A4)</span>
+                                    </h3>
+                                    <p class="text-xs text-[#334155]">Envie um modelo de imagem em retrato (opcional) e edite apenas o texto que será exibido na declaração.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="App.togglePreviewLeiauteDeclaracao()" class="px-3.5 py-2 bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F294A] border border-[#94A3B8] text-xs font-bold rounded-xl transition">
+                                        Mostrar / Ocultar Prévia
+                                    </button>
+                                    <button type="button" onclick="App.salvarLeiauteDeclaracao()" class="px-4 py-2 bg-[#0F294A] hover:bg-[#163A68] text-white text-xs font-bold rounded-xl shadow-sm transition">
+                                        Salvar Leiaute
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                                <div>
+                                    <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">
+                                        Modelo de Imagem de Fundo (A4 Retrato — PNG/JPG)
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <input type="file" id="decl-bg-upload" accept="image/png,image/jpeg,image/webp" onchange="App.carregarImagemFundoDeclaracao(event)" class="block w-full text-xs text-[#334155] file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#DBEAFE] file:text-[#1E40AF]">
+                                        <button type="button" onclick="App.removerImagemFundoDeclaracao()" class="px-3 py-2 text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl hover:bg-red-100 whitespace-nowrap">
+                                            Remover
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-[#334155] mb-1">Topo (mm)</label>
+                                        <input type="number" id="decl-margem-topo" value="85" min="0" max="200" oninput="App.atualizarPreviewDeclaracao()" class="w-full px-2 py-1.5 text-xs font-bold bg-[#F0F5FA] border border-[#94A3B8] rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-[#334155] mb-1">Lateral (mm)</label>
+                                        <input type="number" id="decl-margem-lateral" value="25" min="5" max="80" oninput="App.atualizarPreviewDeclaracao()" class="w-full px-2 py-1.5 text-xs font-bold bg-[#F0F5FA] border border-[#94A3B8] rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-[#334155] mb-1">Fonte (pt)</label>
+                                        <input type="number" id="decl-tamanho-fonte" value="12" min="8" max="22" oninput="App.atualizarPreviewDeclaracao()" class="w-full px-2 py-1.5 text-xs font-bold bg-[#F0F5FA] border border-[#94A3B8] rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-[#334155] mb-1">Entrelinha</label>
+                                        <input type="number" id="decl-espacamento" value="1.8" step="0.1" min="1" max="3" oninput="App.atualizarPreviewDeclaracao()" class="w-full px-2 py-1.5 text-xs font-bold bg-[#F0F5FA] border border-[#94A3B8] rounded-xl">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="text-xs font-bold text-[#0F172A] uppercase mb-1.5">
+                                    Texto da Declaração (clique nas etiquetas para inserir)
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 mb-2">
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{ALUNO}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{ALUNO}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{CPF}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{CPF}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{TURMA}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{TURMA}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{NIVEL}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{NIVEL}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{CARGA_HORARIA}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{CARGA_HORARIA}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{PERIODO}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{PERIODO}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{DATA}}')" class="px-2 py-1 text-[11px] font-bold bg-[#F0F5FA] hover:bg-[#DBEAFE] text-[#0F172A] rounded-lg border border-[#CBD5E1]">{{DATA}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{DIRECAO}}')" class="px-2 py-1 text-[11px] font-bold bg-[#DBEAFE] hover:bg-[#BFDBFE] text-[#1E40AF] rounded-lg border border-[#93C5FD]">{{DIRECAO}}</button>
+                                    <button type="button" onclick="App.inserirTagDeclaracao('{{COORDENADOR}}')" class="px-2 py-1 text-[11px] font-bold bg-[#DBEAFE] hover:bg-[#BFDBFE] text-[#1E40AF] rounded-lg border border-[#93C5FD]">{{COORDENADOR}}</button>
+                                </div>
+                                <textarea id="decl-texto-template" rows="6" oninput="App.atualizarPreviewDeclaracao()" class="w-full px-3.5 py-2.5 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-medium text-[#0F172A] outline-none focus:border-[#1D4ED8]"></textarea>
+                            </div>
+
+                            <div id="decl-preview-wrapper" class="hidden overflow-x-auto pt-4 border-t border-[#CBD5E1]">
+                                <div id="decl-preview-a4" class="decl-a4-retrato">
+                                    <div id="decl-preview-texto" class="decl-texto-sobreposto"></div>
+                                    <div id="decl-preview-assinatura" class="text-center mt-16 px-8"></div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="bg-white rounded-2xl border border-[#CBD5E1] shadow-sm overflow-hidden">
                             <div class="px-6 py-4 border-b border-[#CBD5E1]">
                                 <h3 class="text-base font-extrabold text-[#0F172A]">Verificação de Vínculo Acadêmico</h3>
@@ -911,7 +1059,21 @@
                                     <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Senha de Acesso *</label>
                                     <input type="text" id="coord-senha" required class="w-full px-3.5 py-2.5 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-mono font-bold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
                                 </div>
-                                <div class="sm:col-span-2 flex justify-end">
+                                <div class="sm:col-span-2 lg:col-span-4 pt-3 mt-1 border-t border-[#CBD5E1]">
+                                    <p class="text-xs font-extrabold text-[#0F294A] uppercase tracking-wide flex items-center gap-1.5">
+                                        <i data-lucide="award" class="w-4 h-4 text-[#1D4ED8]"></i>
+                                        <span>Direção da Escola (usada em Declarações e Certificados)</span>
+                                    </p>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Nome da Direção da Escola *</label>
+                                    <input type="text" id="coord-direcao-nome" placeholder="Ex: Direção Geral — CAS Natal" class="w-full px-3.5 py-2.5 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Cargo / Portaria da Direção *</label>
+                                    <input type="text" id="coord-direcao-cargo" placeholder="Ex: Direção do CAS Natal • SEEC-RN" class="w-full px-3.5 py-2.5 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                                </div>
+                                <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
                                     <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0F294A] hover:bg-[#163A68] text-white text-sm font-bold rounded-xl shadow-sm transition">
                                         <i data-lucide="user-check" class="w-4 h-4 text-[#BAE6FD]"></i>
                                         <span>Salvar Dados da Coordenação</span>
@@ -1137,13 +1299,31 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Matrícula / CPF (Identificador Único) *</label>
-                        <input type="text" id="aluno-matricula" placeholder="Ex: 2026101 ou CPF" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                        <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Nome Social (Opcional)</label>
+                        <input type="text" id="aluno-nome-social" placeholder="Como prefere ser chamado(a)" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm text-[#0F172A] outline-none focus:border-[#1D4ED8]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">E-mail / Telefone</label>
-                        <input type="text" id="aluno-contato" placeholder="(84) 99999-0000" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                        <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Data de Nascimento *</label>
+                        <input type="date" id="aluno-nascimento" onchange="App.atualizarPreviewCodigoAluno()" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
                     </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Nome da Mãe *</label>
+                    <input type="text" id="aluno-mae" placeholder="Nome completo da mãe" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">CPF *</label>
+                        <input type="text" id="aluno-cpf" maxlength="14" placeholder="000.000.000-00" oninput="App.mascararCPF(this); App.atualizarPreviewCodigoAluno()" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm font-semibold text-[#0F172A] outline-none focus:border-[#1D4ED8]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Código do Aluno (Automático - 10 dígitos)</label>
+                        <input type="text" id="aluno-matricula" readonly placeholder="Gerado automaticamente" class="w-full px-3.5 py-2 bg-slate-200 border border-[#94A3B8] rounded-xl text-sm font-mono font-bold text-[#0F294A] cursor-not-allowed outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">E-mail / Telefone</label>
+                    <input type="text" id="aluno-contato" placeholder="(84) 99999-0000" class="w-full px-3.5 py-2 bg-[#F0F5FA] border border-[#94A3B8] rounded-xl text-sm text-[#0F172A] outline-none focus:border-[#1D4ED8]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-[#0F172A] uppercase mb-1">Vincular à Turma Ativa</label>
@@ -1782,13 +1962,18 @@
                 return lesson;
             },
 
-            async toggleAttendance(lessonId, studentId) {
+            async toggleAttendance(lessonId, studentId, slot = 'h1') {
                 const db = await this._readDB();
                 const lesson = db.lessons.find(l => l.id === lessonId);
                 if (lesson) {
                     if (!lesson.presencas) lesson.presencas = {};
-                    const current = lesson.presencas[studentId] !== false;
-                    lesson.presencas[studentId] = !current;
+                    const raw = lesson.presencas[studentId];
+                    // Compatibilidade com registros antigos (boolean)
+                    const currentObj = (raw && typeof raw === 'object')
+                        ? { h1: raw.h1 !== false, h2: raw.h2 !== false }
+                        : { h1: raw !== false, h2: raw !== false };
+                    currentObj[slot] = !currentObj[slot];
+                    lesson.presencas[studentId] = currentObj;
                     await this._writeDB(db);
                 }
             },
@@ -2247,17 +2432,31 @@
             calcularFrequencia(alunoId, aulasTurma) {
                 const totalAulas = aulasTurma.length;
                 if (totalAulas === 0) {
-                    return { presencas: 0, faltas: 0, totalAulas: 0, percentual: 100 };
+                    return { presencas: 0, faltas: 0, totalAulas: 0, totalHorarios: 0, presencasHorarios: 0, faltasHorarios: 0, percentual: 100 };
                 }
-                let presencas = 0;
+                const totalHorarios = totalAulas * 2;
+                let presencasHorarios = 0;
                 aulasTurma.forEach(aula => {
-                    if (!aula.presencas || aula.presencas[alunoId] !== false) {
-                        presencas++;
+                    const raw = aula.presencas ? aula.presencas[alunoId] : undefined;
+                    if (raw && typeof raw === 'object') {
+                        if (raw.h1 !== false) presencasHorarios++;
+                        if (raw.h2 !== false) presencasHorarios++;
+                    } else {
+                        // Compatibilidade com aulas antigas (boolean único)
+                        if (raw !== false) presencasHorarios += 2;
                     }
                 });
-                const faltas = totalAulas - presencas;
-                const percentual = (presencas / totalAulas) * 100;
-                return { presencas, faltas, totalAulas, percentual };
+                const faltasHorarios = totalHorarios - presencasHorarios;
+                const percentual = (presencasHorarios / totalHorarios) * 100;
+                return {
+                    presencas: Number((presencasHorarios / 2).toFixed(1)),
+                    faltas: Number((faltasHorarios / 2).toFixed(1)),
+                    presencasHorarios,
+                    faltasHorarios,
+                    totalHorarios,
+                    totalAulas,
+                    percentual
+                };
             },
 
             calcularHorasExtras(aluno, maxHoras = Infinity) {
@@ -2806,8 +3005,12 @@
 
                 const navProfessores = document.querySelector('.nav-btn[data-tab="professores"]');
                 const navConfig = document.querySelector('.nav-btn[data-tab="configuracoes"]');
+                const navCertificados = document.querySelector('.nav-btn[data-tab="certificados"]');
+                const navDeclaracoes = document.querySelector('.nav-btn[data-tab="declaracoes"]');
                 if (navProfessores) navProfessores.classList.toggle('hidden', !isCoord);
                 if (navConfig) navConfig.classList.toggle('hidden', !isCoord);
+                if (navCertificados) navCertificados.classList.toggle('hidden', !isCoord);
+                if (navDeclaracoes) navDeclaracoes.classList.toggle('hidden', !isCoord);
 
                 const certConfigCard = document.getElementById('cert-config-card');
                 if (certConfigCard) certConfigCard.classList.toggle('hidden', !isCoord);
@@ -2842,6 +3045,18 @@
                     this.applyRolePermissionsUI();
                 }
                 this.renderAll();
+            },
+
+            getDisplayName(al, includeLegalInParens = false) {
+                if (!al) return '';
+                const nomeCivil = this.escapeHtml(al.nome || '');
+                const nomeSocial = this.escapeHtml((al.nomeSocial || '').trim());
+                if (nomeSocial) {
+                    return includeLegalInParens
+                        ? `${nomeSocial} (${nomeCivil})`
+                        : nomeSocial;
+                }
+                return nomeCivil;
             },
 
             escapeHtml(str) {
@@ -2885,7 +3100,7 @@
             },
 
             navigate(tabId) {
-                if (!this.isCoordinator() && (tabId === 'professores' || tabId === 'configuracoes')) {
+                if (!this.isCoordinator() && ['professores', 'configuracoes', 'certificados', 'declaracoes'].includes(tabId)) {
                     tabId = 'dashboard';
                 }
 
@@ -2896,7 +3111,7 @@
 
                 document.querySelectorAll('.nav-btn').forEach(btn => {
                     const btnTab = btn.getAttribute('data-tab');
-                    if (!this.isCoordinator() && (btnTab === 'professores' || btnTab === 'configuracoes')) {
+                    if (!this.isCoordinator() && ['professores', 'configuracoes', 'certificados', 'declaracoes'].includes(btnTab)) {
                         return;
                     }
                     const isActive = btnTab === tabId;
@@ -3018,7 +3233,7 @@
                             <p class="text-2xl font-extrabold text-[#0F172A]">${students.length}</p>
                         </div>
                     </div>
-                    <div onclick="App.navigate('certificados')" class="cursor-pointer bg-white p-5 rounded-2xl border border-[#CBD5E1] hover:border-[#1D4ED8] shadow-sm flex items-center gap-3.5 transition">
+                    ${this.isCoordinator() ? `<div onclick="App.navigate('certificados')" class="cursor-pointer bg-white p-5 rounded-2xl border border-[#CBD5E1] hover:border-[#1D4ED8] shadow-sm flex items-center gap-3.5 transition">
                         <div class="w-11 h-11 rounded-xl bg-[#DBEAFE] text-[#0F294A] flex items-center justify-center flex-shrink-0">
                             <i data-lucide="award" class="w-5 h-5"></i>
                         </div>
@@ -3026,7 +3241,7 @@
                             <p class="text-[11px] font-bold text-[#334155] uppercase">Certificados Aptos</p>
                             <p class="text-2xl font-extrabold text-[#0F172A]">${elegiveisCert}</p>
                         </div>
-                    </div>
+                    </div>` : ''}
                     <div onclick="App.navigate('arquivo')" class="cursor-pointer bg-white p-5 rounded-2xl border border-[#CBD5E1] hover:border-[#1D4ED8] shadow-sm flex items-center gap-3.5 transition">
                         <div class="w-11 h-11 rounded-xl bg-[#0F294A] text-[#BAE6FD] flex items-center justify-center flex-shrink-0">
                             <i data-lucide="archive" class="w-5 h-5"></i>
@@ -3228,7 +3443,7 @@
                         return `
                             <tr class="hover:bg-[#F0F5FA]/70 transition">
                                 <td class="py-3.5 px-4">
-                                    <p class="text-sm font-extrabold text-[#0F172A]">${this.escapeHtml(al.nome)}</p>
+                                    <p class="text-sm font-extrabold text-[#0F172A]">${this.getDisplayName(al)}</p>
                                     <div class="flex items-center gap-2 mt-0.5">
                                         <span class="text-xs font-mono text-[#334155]">Mat: ${this.escapeHtml(al.matricula)}</span>
                                         <button onclick="App.openHistoricoAluno('${this.escapeHtml(al.matricula)}')" class="text-[11px] font-bold text-[#1D4ED8] hover:underline flex items-center gap-0.5" title="Ver Histórico Escolar Completo">
@@ -3299,66 +3514,94 @@
                 } else if (alunosTurma.length === 0) {
                     matrizContainer.innerHTML = `<div class="p-8 text-center text-sm text-[#334155]">Matricule alunos nesta turma para realizar a chamada.</div>`;
                 } else {
-                    const headerAulas = aulasTurma.map(au => {
-                        const dt = au.data ? au.data.split('-').reverse().slice(0, 2).join('/') : '';
-                        return `
-                            <th class="py-2.5 px-2 text-center min-w-[78px] border-l border-white/15">
-                                <div class="flex flex-col items-center">
-                                    <span>Aula ${String(au.numero).padStart(2, '0')}</span>
-                                    <span class="text-[10px] font-normal text-[#BAE6FD]">${dt}</span>
-                                    <button onclick="App.excluirAulaConfirm('${au.id}', ${au.numero})" class="mt-1 text-[10px] text-red-300 hover:text-white underline" title="${this.escapeHtml(au.conteudo)}">Excluir</button>
-                                </div>
-                            </th>
-                        `;
-                    }).join('');
+                    const acordeaoAulas = aulasTurma.slice().reverse().map((au, idx) => {
+                        const dt = au.data ? au.data.split('-').reverse().join('/') : '-';
+                        const isFirstOpen = idx === 0 ? 'open' : '';
 
-                    const bodyAlunos = alunosTurma.map(al => {
-                        const freq = AcademicRules.calcularFrequencia(al.id, aulasTurma);
-                        const cells = aulasTurma.map(au => {
-                            const presente = !au.presencas || au.presencas[al.id] !== false;
+                        let presentesH1 = 0;
+                        let presentesH2 = 0;
+                        alunosTurma.forEach(al => {
+                            const raw = au.presencas ? au.presencas[al.id] : undefined;
+                            const pObj = (raw && typeof raw === 'object')
+                                ? { h1: raw.h1 !== false, h2: raw.h2 !== false }
+                                : { h1: raw !== false, h2: raw !== false };
+                            if (pObj.h1) presentesH1++;
+                            if (pObj.h2) presentesH2++;
+                        });
+
+                        const linhasAlunos = alunosTurma.map(al => {
+                            const raw = au.presencas ? au.presencas[al.id] : undefined;
+                            const pObj = (raw && typeof raw === 'object')
+                                ? { h1: raw.h1 !== false, h2: raw.h2 !== false }
+                                : { h1: raw !== false, h2: raw !== false };
+                            const freq = AcademicRules.calcularFrequencia(al.id, aulasTurma);
+
                             return `
-                                <td class="py-2.5 px-2 text-center border-l border-[#CBD5E1]">
-                                    <button onclick="App.alternarPresenca('${au.id}', '${al.id}')"
-                                        class="w-9 h-8 rounded-lg text-xs font-extrabold transition shadow-2xs ${presente ? 'bg-[#D1FAE5] text-[#065F46] border border-emerald-400 hover:bg-emerald-200' : 'bg-[#FEE2E2] text-[#991B1B] border border-red-400 hover:bg-red-200'}">
-                                        ${presente ? 'P' : 'F'}
-                                    </button>
-                                </td>
+                                <tr class="hover:bg-[#F0F5FA]/70 border-t border-[#CBD5E1]">
+                                    <td class="py-3 px-4">
+                                        <p class="text-sm font-extrabold text-[#0F172A]">${this.getDisplayName(al)}</p>
+                                        <p class="text-[11px] text-[#334155]">Mat: ${this.escapeHtml(al.matricula)} • Freq. acumulada: <strong>${freq.percentual.toFixed(0)}%</strong> (${freq.presencasHorarios}/${freq.totalHorarios} horários)</p>
+                                    </td>
+                                    <td class="py-3 px-3 text-center">
+                                        <button type="button" onclick="App.alternarPresenca('${au.id}', '${al.id}', 'h1')"
+                                            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition shadow-2xs ${pObj.h1 ? 'bg-[#D1FAE5] text-[#065F46] border border-emerald-400 hover:bg-emerald-200' : 'bg-[#FEE2E2] text-[#991B1B] border border-red-400 hover:bg-red-200'}">
+                                            <span>${pObj.h1 ? 'P' : 'F'}</span>
+                                            <span class="font-semibold text-[11px]">${pObj.h1 ? 'Presente' : 'Falta'}</span>
+                                        </button>
+                                    </td>
+                                    <td class="py-3 px-3 text-center">
+                                        <button type="button" onclick="App.alternarPresenca('${au.id}', '${al.id}', 'h2')"
+                                            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition shadow-2xs ${pObj.h2 ? 'bg-[#D1FAE5] text-[#065F46] border border-emerald-400 hover:bg-emerald-200' : 'bg-[#FEE2E2] text-[#991B1B] border border-red-400 hover:bg-red-200'}">
+                                            <span>${pObj.h2 ? 'P' : 'F'}</span>
+                                            <span class="font-semibold text-[11px]">${pObj.h2 ? 'Presente' : 'Falta'}</span>
+                                        </button>
+                                    </td>
+                                </tr>
                             `;
                         }).join('');
 
                         return `
-                            <tr class="hover:bg-[#F0F5FA]/60">
-                                <td class="py-3 px-4 sticky left-0 bg-white z-10 border-r border-[#CBD5E1]">
-                                    <p class="text-xs font-extrabold text-[#0F172A]">${this.escapeHtml(al.nome)}</p>
-                                    <p class="text-[10px] text-[#334155]">Freq: <strong>${freq.percentual.toFixed(0)}%</strong> (${freq.presencas}/${freq.totalAulas})</p>
-                                </td>
-                                ${cells}
-                            </tr>
+                            <details class="group border border-[#CBD5E1] rounded-2xl bg-white overflow-hidden shadow-xs" ${isFirstOpen}>
+                                <summary class="cursor-pointer list-none px-5 py-4 bg-[#F8FAFC] hover:bg-[#F0F5FA] flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="px-2.5 py-1 rounded-lg bg-[#0F294A] text-white text-xs font-extrabold flex-shrink-0">
+                                            Aula ${String(au.numero).padStart(2, '0')}
+                                        </span>
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-extrabold text-[#0F172A] truncate">${dt} — ${this.escapeHtml(au.conteudo)}</p>
+                                            <p class="text-[11px] text-[#334155]">
+                                                1º Horário: <strong class="text-[#065F46]">${presentesH1}/${alunosTurma.length}</strong> presentes •
+                                                2º Horário: <strong class="text-[#065F46]">${presentesH2}/${alunosTurma.length}</strong> presentes
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-3 flex-shrink-0">
+                                        <button type="button" onclick="event.preventDefault(); App.excluirAulaConfirm('${au.id}', ${au.numero})" class="px-2.5 py-1 rounded-lg bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] text-[11px] font-bold transition">
+                                            Excluir
+                                        </button>
+                                        <span class="text-xs font-bold text-[#1D4ED8] group-open:hidden">Abrir chamada ▼</span>
+                                        <span class="text-xs font-bold text-[#1D4ED8] hidden group-open:inline">Recolher ▲</span>
+                                    </div>
+                                </summary>
+                                <div class="overflow-x-auto border-t border-[#CBD5E1]">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-[#0F294A] text-white text-[11px] font-bold uppercase">
+                                                <th class="py-2.5 px-4">Aluno</th>
+                                                <th class="py-2.5 px-3 text-center w-40">1º Horário (Antes)</th>
+                                                <th class="py-2.5 px-3 text-center w-40">2º Horário (Após)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${linhasAlunos}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
                         `;
                     }).join('');
 
-                    const aulasResumo = aulasTurma.map(au => {
-                        const dt = au.data ? au.data.split('-').reverse().join('/') : '-';
-                        return `<li class="text-xs text-[#334155] py-1"><strong class="text-[#0F172A]">Aula ${String(au.numero).padStart(2, '0')} (${dt}):</strong> ${this.escapeHtml(au.conteudo)}</li>`;
-                    }).join('');
-
-                    matrizContainer.innerHTML = `
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-[#0F294A] text-white text-[11px] font-bold uppercase">
-                                    <th class="py-3 px-4 sticky left-0 bg-[#0F294A] z-20 min-w-[200px]">Aluno</th>
-                                    ${headerAulas}
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-[#CBD5E1]">
-                                ${bodyAlunos}
-                            </tbody>
-                        </table>
-                        <div class="p-4 bg-[#F0F5FA] border-t border-[#CBD5E1]">
-                            <p class="text-xs font-extrabold text-[#0F294A] uppercase mb-1.5">Diário de Conteúdos Ministrados</p>
-                            <ul class="divide-y divide-[#CBD5E1]">${aulasResumo}</ul>
-                        </div>
-                    `;
+                    matrizContainer.innerHTML = `<div class="p-4 space-y-3 bg-[#F0F5FA]/50">${acordeaoAulas}</div>`;
                 }
             },
 
@@ -3396,7 +3639,7 @@
                 const alunosTurma = students.filter(s => s.turmaId === turmaId);
 
                 const presencas = {};
-                alunosTurma.forEach(al => { presencas[al.id] = true; });
+                alunosTurma.forEach(al => { presencas[al.id] = { h1: true, h2: true }; });
 
                 const proximoNumero = aulasTurma.length > 0 ? Math.max(...aulasTurma.map(a => a.numero)) + 1 : 1;
 
@@ -3413,8 +3656,8 @@
                 this.showToast(`Aula ${proximoNumero} registrada com sucesso!`, 'success');
             },
 
-            async alternarPresenca(aulaId, alunoId) {
-                await StorageService.toggleAttendance(aulaId, alunoId);
+            async alternarPresenca(aulaId, alunoId, slot = 'h1') {
+                await StorageService.toggleAttendance(aulaId, alunoId, slot);
                 await this.refreshData();
             },
 
@@ -3760,7 +4003,7 @@
                     return `
                         <tr class="hover:bg-[#F0F5FA]/70 transition">
                             <td class="py-3.5 px-4">
-                                <p class="text-sm font-extrabold text-[#0F172A]">${this.escapeHtml(al.nome)}</p>
+                                <p class="text-sm font-extrabold text-[#0F172A]">${this.getDisplayName(al)}</p>
                                 ${al.obs ? `<p class="text-[11px] text-[#334155] truncate max-w-xs">${this.escapeHtml(al.obs)}</p>` : ''}
                             </td>
                             <td class="py-3.5 px-4 text-xs font-mono text-[#0F172A]">
@@ -3780,7 +4023,7 @@
                             </td>
                             <td class="py-3.5 px-4 text-right">
                                 <div class="inline-flex items-center justify-end gap-1.5">
-                                    ${AcademicRules.verificarMatriculaAtiva(al, this.state.db).ativa ? `<button onclick="App.openDeclaracaoMatricula('${al.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#065F46] hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition" title="Emitir Declaração de Matrícula Ativa">
+                                    ${isCoord && AcademicRules.verificarMatriculaAtiva(al, this.state.db).ativa ? `<button onclick="App.openDeclaracaoMatricula('${al.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#065F46] hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition" title="Emitir Declaração de Matrícula Ativa">
                                         <i data-lucide="file-badge" class="w-3.5 h-3.5"></i>
                                         <span>Declaração</span>
                                     </button>` : ''}
@@ -3828,9 +4071,90 @@
                 return Array.from(map.values()).sort((a, b) => a.nome.localeCompare(b.nome));
             },
 
+                mascararCPF(input) {
+                let v = (input.value || '').replace(/\D/g, '').slice(0, 11);
+                v = v.replace(/(\d{3})(\d)/, '$1.$2');
+                v = v.replace(/(\d{3})(\d)/, '$1.$2');
+                v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+                input.value = v;
+            },
+
+            gerarCodigoAluno(cpf, dataNascimento, dataPrimeiroCadastro = new Date()) {
+                const dt = new Date(dataPrimeiroCadastro);
+                const ano = dt.getFullYear().toString();
+                const semestre = (dt.getMonth() + 1) <= 6 ? '1' : '2';
+                const prefixo = ano + semestre; // 5 dígitos (AAAAS)
+
+                const cpfDigitos = (cpf || '').replace(/\D/g, '');
+                const tresPrimeirosCpf = cpfDigitos.slice(0, 3).padEnd(3, '0'); // 3 dígitos
+
+                const anoNasc = (dataNascimento || '').split('-')[0] || '';
+                const doisUltimosNasc = anoNasc.slice(-2).padStart(2, '0'); // 2 dígitos
+
+                return `${prefixo}${tresPrimeirosCpf}${doisUltimosNasc}`; // 10 dígitos numéricos
+            },
+
+            atualizarPreviewCodigoAluno() {
+                const id = document.getElementById('aluno-id').value;
+                if (id) return;
+                const cpf = document.getElementById('aluno-cpf').value;
+                const nasc = document.getElementById('aluno-nascimento').value;
+                const campoCodigo = document.getElementById('aluno-matricula');
+                if (cpf.replace(/\D/g, '').length >= 3 && nasc.length >= 4) {
+                    campoCodigo.value = this.gerarCodigoAluno(cpf, nasc);
+                } else {
+                    campoCodigo.value = '';
+                }
+            },
+
+            validarDocumentoPublico() {
+                const inputEl = document.getElementById('public-validator-code');
+                const box = document.getElementById('public-validator-result');
+                const query = (inputEl ? inputEl.value : '').trim().toUpperCase();
+                if (!box) return;
+
+                box.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-300', 'bg-red-50', 'text-red-900', 'border-red-300');
+
+                if (!query) {
+                    box.classList.add('bg-red-50', 'text-red-900', 'border-red-300');
+                    box.innerHTML = '<strong>Atenção:</strong> informe o código de validação ou o código do aluno (10 dígitos).';
+                    return;
+                }
+
+                const students = (this.state && this.state.db && this.state.db.students) ? this.state.db.students : [];
+                const found = students.find(s =>
+                    (s.codigoValidacao && String(s.codigoValidacao).toUpperCase() === query) ||
+                    (s.codigoDeclaracao && String(s.codigoDeclaracao).toUpperCase() === query) ||
+                    (s.matricula && String(s.matricula).toUpperCase() === query) ||
+                    (s.cpf && s.cpf.replace(/\D/g, '') === query.replace(/\D/g, '') && query.replace(/\D/g, '').length === 11)
+                );
+
+                if (found) {
+                    const classes = (this.state && this.state.db && this.state.db.classes) ? this.state.db.classes : [];
+                    const turma = classes.find(c => c.id === found.turmaId);
+                    const turmaLabel = turma ? `${this.escapeHtml(turma.nome)} (${this.escapeHtml(turma.nivel)})` : 'Turma não especificada / Histórico';
+                    const nomeExib = found.nomeSocial ? `${this.escapeHtml(found.nomeSocial)} (${this.escapeHtml(found.nome)})` : this.escapeHtml(found.nome);
+                    const tipo = (found.codigoDeclaracao && String(found.codigoDeclaracao).toUpperCase() === query)
+                        ? 'Declaração de Matrícula' : 'Certificado / Registro de Aluno';
+
+                    box.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-300');
+                    box.innerHTML = `<strong>Documento Válido (${tipo})</strong><br>
+                        <span><strong>Cursista:</strong> ${nomeExib}</span><br>
+                        <span><strong>Código do Aluno:</strong> ${this.escapeHtml(found.matricula || '-')}</span><br>
+                        <span><strong>Turma:</strong> ${turmaLabel}</span>`;
+                } else {
+                    box.classList.add('bg-red-50', 'text-red-900', 'border-red-300');
+                    box.innerHTML = '<strong>Documento não encontrado.</strong> Verifique o código digitado e tente novamente.';
+                }
+            },
+
             onSelectAlunoExistente(matriculaKey) {
                 if (!matriculaKey) {
                     document.getElementById('aluno-nome').value = '';
+                    document.getElementById('aluno-nome-social').value = '';
+                    document.getElementById('aluno-nascimento').value = '';
+                    document.getElementById('aluno-mae').value = '';
+                    document.getElementById('aluno-cpf').value = '';
                     document.getElementById('aluno-matricula').value = '';
                     document.getElementById('aluno-contato').value = '';
                     return;
@@ -3838,6 +4162,10 @@
                 const known = this.getUniqueKnownStudents().find(k => k.matricula === matriculaKey);
                 if (known) {
                     document.getElementById('aluno-nome').value = known.nome;
+                    document.getElementById('aluno-nome-social').value = known.nomeSocial || '';
+                    document.getElementById('aluno-nascimento').value = known.dataNascimento || '';
+                    document.getElementById('aluno-mae').value = known.nomeMae || '';
+                    document.getElementById('aluno-cpf').value = known.cpf || '';
                     document.getElementById('aluno-matricula').value = known.matricula;
                     document.getElementById('aluno-contato').value = known.contato || '';
                 }
@@ -3869,6 +4197,10 @@
                     document.getElementById('modal-aluno-title').textContent = 'Editar Matrícula / Dados do Aluno';
                     document.getElementById('aluno-id').value = al.id;
                     document.getElementById('aluno-nome').value = al.nome;
+                    document.getElementById('aluno-nome-social').value = al.nomeSocial || '';
+                    document.getElementById('aluno-nascimento').value = al.dataNascimento || '';
+                    document.getElementById('aluno-mae').value = al.nomeMae || '';
+                    document.getElementById('aluno-cpf').value = al.cpf || '';
                     document.getElementById('aluno-matricula').value = al.matricula;
                     document.getElementById('aluno-contato').value = al.contato || '';
                     document.getElementById('aluno-turma').value = al.turmaId || '';
@@ -3882,6 +4214,10 @@
                     document.getElementById('modal-aluno-title').textContent = 'Matricular / Novo Aluno';
                     document.getElementById('aluno-id').value = '';
                     document.getElementById('aluno-nome').value = '';
+                    document.getElementById('aluno-nome-social').value = '';
+                    document.getElementById('aluno-nascimento').value = '';
+                    document.getElementById('aluno-mae').value = '';
+                    document.getElementById('aluno-cpf').value = '';
                     document.getElementById('aluno-matricula').value = '';
                     document.getElementById('aluno-contato').value = '';
                     document.getElementById('aluno-turma').value = this.state.selectedDiarioTurmaId || (classes[0]?.id || '');
@@ -3897,21 +4233,47 @@
 
                 const id = document.getElementById('aluno-id').value || '';
                 const nome = document.getElementById('aluno-nome').value.trim();
-                const matricula = document.getElementById('aluno-matricula').value.trim();
+                const nomeSocial = document.getElementById('aluno-nome-social').value.trim();
+                const dataNascimento = document.getElementById('aluno-nascimento').value.trim();
+                const nomeMae = document.getElementById('aluno-mae').value.trim();
+                const cpf = document.getElementById('aluno-cpf').value.trim();
+                let matricula = document.getElementById('aluno-matricula').value.trim();
                 const turmaId = document.getElementById('aluno-turma').value;
 
-                if (!nome || !matricula) {
-                    errBox.textContent = 'Preencha o Nome Completo e a Matrícula/CPF do aluno.';
+                if (!nome || !nomeMae || !dataNascimento || cpf.replace(/\D/g, '').length !== 11) {
+                    errBox.textContent = 'Preencha Nome Completo, Data de Nascimento, Nome da Mãe e um CPF válido (11 dígitos).';
                     errBox.classList.remove('hidden');
                     return;
                 }
 
-                if (!id && turmaId) {
+                if (!matricula) {
+                    matricula = this.gerarCodigoAluno(cpf, dataNascimento);
+                    document.getElementById('aluno-matricula').value = matricula;
+                }
+
+                if (turmaId) {
+                    const matNorm = matricula.toLowerCase();
                     const alreadyInClass = (this.state.db.students || []).find(s =>
-                        s.turmaId === turmaId && (s.matricula || '').trim().toLowerCase() === matricula.toLowerCase()
+                        s.id !== id &&
+                        s.turmaId === turmaId &&
+                        (s.matricula || '').trim().toLowerCase() === matNorm
                     );
                     if (alreadyInClass) {
                         errBox.textContent = `O(A) cursista "${alreadyInClass.nome}" já está matriculado(a) nesta mesma turma ativa.`;
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+
+                    const alreadyInOtherActiveClass = (this.state.db.students || []).find(s =>
+                        s.id !== id &&
+                        s.turmaId &&
+                        s.turmaId !== turmaId &&
+                        (s.matricula || '').trim().toLowerCase() === matNorm
+                    );
+                    if (alreadyInOtherActiveClass) {
+                        const otherTurma = (this.state.db.classes || []).find(c => c.id === alreadyInOtherActiveClass.turmaId);
+                        const turmaLabel = otherTurma ? `${otherTurma.nome} (${otherTurma.nivel})` : 'outra turma ativa';
+                        errBox.textContent = `Matrícula duplicada: "${alreadyInOtherActiveClass.nome}" (Mat/CPF ${alreadyInOtherActiveClass.matricula}) já possui vínculo ativo na turma ${turmaLabel}.`;
                         errBox.classList.remove('hidden');
                         return;
                     }
@@ -3920,6 +4282,10 @@
                 const student = {
                     id,
                     nome,
+                    nomeSocial,
+                    dataNascimento,
+                    nomeMae,
+                    cpf,
                     matricula,
                     contato: document.getElementById('aluno-contato').value.trim(),
                     turmaId,
@@ -4005,7 +4371,7 @@
                             </div>
 
                             <div class="pt-3 border-t border-[#CBD5E1] flex items-center justify-between gap-2">
-                                ${h.certificado.elegivel
+                                ${this.isCoordinator() && h.certificado.elegivel
                                     ? `<button onclick="App.openCertificadoPreview('${this.escapeHtml(h.aluno.matricula)}')" class="inline-flex items-center gap-1 px-3 py-1.5 bg-[#065F46] hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
                                         <i data-lucide="award" class="w-3.5 h-3.5"></i>
                                         <span>Certificado</span>
@@ -4114,7 +4480,7 @@
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-[#F0F5FA] p-4 rounded-xl border border-[#CBD5E1] text-xs">
                         <div class="lg:col-span-2 space-y-1">
                             <p class="font-bold text-[#0F294A] uppercase text-[11px]">Identificação do(a) Cursista</p>
-                            <p class="text-sm font-extrabold text-[#0F172A]">${this.escapeHtml(aluno.nome)}</p>
+                            <p class="text-sm font-extrabold text-[#0F172A]">${this.getDisplayName(aluno, true)}</p>
                             <p><strong class="text-[#0F172A]">Matrícula / CPF:</strong> ${this.escapeHtml(aluno.matricula)} • <strong class="text-[#0F172A]">Contato:</strong> ${this.escapeHtml(aluno.contato || 'Não informado')}</p>
                             ${aluno.obs ? `<p><strong class="text-[#0F172A]">Observações:</strong> ${this.escapeHtml(aluno.obs)}</p>` : ''}
                         </div>
@@ -4160,8 +4526,8 @@
 
                     <div class="pt-14 grid grid-cols-1 sm:grid-cols-2 gap-8 text-center text-xs text-[#334155]">
                         <div class="border-t border-[#0F172A] pt-2 mx-4">
-                            <p class="font-bold text-[#0F172A]">Secretaria Escolar — Curso de Libras</p>
-                            <p class="text-[11px]">Conferência de Registros Acadêmicos</p>
+                            <p class="font-bold text-[#0F172A]">${this.escapeHtml(coordinator?.direcaoNome || 'Direção Geral — CAS Natal')}</p>
+                            <p class="text-[11px]">${this.escapeHtml(coordinator?.direcaoCargo || 'Direção do CAS Natal • SEEC-RN')}</p>
                             <p class="text-[10px]">CAS Natal — RN</p>
                         </div>
                         <div class="border-t border-[#0F172A] pt-2 mx-4">
@@ -4555,8 +4921,8 @@
                                     Espaço reservado para Carimbo Institucional / Selo de Autenticidade CAS Natal
                                 </div>
                                 <div style="border-top: 1px solid #0F172A; padding-top: 6px;">
-                                    <p style="font-weight: 800; color: #0F172A; margin: 0;">Secretaria Escolar</p>
-                                    <p style="font-size: 10px; color: #334155; margin: 2px 0 0 0;">Conferência e Registro • CAS Natal</p>
+                                    <p style="font-weight: 800; color: #0F172A; margin: 0;">${this.escapeHtml(coordinator?.direcaoNome || 'Direção Geral — CAS Natal')}</p>
+                                    <p style="font-size: 10px; color: #334155; margin: 2px 0 0 0;">${this.escapeHtml(coordinator?.direcaoCargo || 'Direção do CAS Natal • SEEC-RN')}</p>
                                 </div>
                                 <div style="border-top: 1px solid #0F172A; padding-top: 6px;">
                                     <p style="font-weight: 800; color: #0F172A; margin: 0;">${this.escapeHtml(coordinator.nome || 'Coordenação do Curso de Libras')}</p>
@@ -4730,6 +5096,7 @@
             // MÓDULO DE DECLARAÇÃO DE MATRÍCULA (VÍNCULO ATIVO)
             // =================================================================
             renderDeclaracoes() {
+                this.carregarLeiauteDeclaracao();
                 const tbody = document.getElementById('declaracoes-tbody');
                 if (!tbody) return;
 
@@ -4807,7 +5174,7 @@
                     return `
                         <tr class="hover:bg-[#F0F5FA]/70 transition">
                             <td class="py-3.5 px-4">
-                                <p class="text-sm font-extrabold text-[#0F172A]">${this.escapeHtml(al.nome)}</p>
+                                <p class="text-sm font-extrabold text-[#0F172A]">${this.getDisplayName(al)}</p>
                                 <span class="text-xs font-mono text-[#334155]">Mat/CPF: ${this.escapeHtml(al.matricula)}</span>
                             </td>
                             <td class="py-3.5 px-4 text-xs">${turmaInfo}</td>
@@ -4894,7 +5261,7 @@
                     <div class="text-sm text-[#0F172A] leading-relaxed text-justify space-y-4 px-2">
                         <p>
                             Declaramos, para os devidos fins de direito e especificamente para <strong>${this.escapeHtml(finalidade)}</strong>, que
-                            <strong>${this.escapeHtml(student.nome)}</strong>, inscrito(a) sob a matrícula/CPF <strong>${this.escapeHtml(student.matricula)}</strong>,
+                            <strong>${this.getDisplayName(student, true)}</strong>, inscrito(a) sob a matrícula/CPF <strong>${this.escapeHtml(student.matricula)}</strong>,
                             encontra-se <strong>regularmente matriculado(a) e com frequência ativa</strong> no Curso de Língua Brasileira de Sinais (Libras)
                             promovido pelo <strong>Centro de Atendimento ao Surdo de Natal (CAS Natal / SEEC-RN)</strong>.
                         </p>
@@ -4934,8 +5301,8 @@
                     <!-- Assinaturas -->
                     <div class="pt-14 grid grid-cols-1 sm:grid-cols-2 gap-8 text-center text-xs text-[#334155]">
                         <div class="border-t border-[#0F172A] pt-2 mx-4">
-                            <p class="font-bold text-[#0F172A]">Secretaria Escolar — Curso de Libras</p>
-                            <p class="text-[11px]">Conferência de Matrícula Ativa</p>
+                            <p class="font-bold text-[#0F172A]">${this.escapeHtml(coordinator?.direcaoNome || 'Direção Geral — CAS Natal')}</p>
+                            <p class="text-[11px]">${this.escapeHtml(coordinator?.direcaoCargo || 'Direção do CAS Natal • SEEC-RN')}</p>
                             <p class="text-[10px]">CAS Natal — RN</p>
                         </div>
                         <div class="border-t border-[#0F172A] pt-2 mx-4">
@@ -5480,6 +5847,152 @@
             // =================================================================
             // COORDENAÇÃO, PARÂMETROS & BACKUP
             // =================================================================
+            // =================================================================
+            // LEIAUTE DA DECLARAÇÃO (RETRATO A4 + IMAGEM DE FUNDO)
+            // =================================================================
+            togglePreviewLeiauteDeclaracao() {
+                const wrapper = document.getElementById('decl-preview-wrapper');
+                if (wrapper) {
+                    wrapper.classList.toggle('hidden');
+                    if (!wrapper.classList.contains('hidden')) this.atualizarPreviewDeclaracao();
+                }
+            },
+
+            carregarImagemFundoDeclaracao(event) {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.state.db.settings.declaracaoLayout = this.state.db.settings.declaracaoLayout || {};
+                    this.state.db.settings.declaracaoLayout.bgImage = e.target.result;
+                    const wrapper = document.getElementById('decl-preview-wrapper');
+                    if (wrapper) wrapper.classList.remove('hidden');
+                    this.atualizarPreviewDeclaracao();
+                };
+                reader.readAsDataURL(file);
+            },
+
+            removerImagemFundoDeclaracao() {
+                if (this.state.db.settings.declaracaoLayout) {
+                    this.state.db.settings.declaracaoLayout.bgImage = '';
+                }
+                const input = document.getElementById('decl-bg-upload');
+                if (input) input.value = '';
+                this.atualizarPreviewDeclaracao();
+            },
+
+            inserirTagDeclaracao(tag) {
+                const textarea = document.getElementById('decl-texto-template');
+                if (!textarea) return;
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                textarea.value = textarea.value.substring(0, start) + tag + textarea.value.substring(end);
+                textarea.focus();
+                textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+                this.atualizarPreviewDeclaracao();
+            },
+
+            salvarLeiauteDeclaracao() {
+                const atual = this.state.db.settings.declaracaoLayout || {};
+                this.state.db.settings.declaracaoLayout = {
+                    bgImage: atual.bgImage || '',
+                    textoTemplate: document.getElementById('decl-texto-template')?.value || '',
+                    margemSuperior: Number(document.getElementById('decl-margem-topo')?.value) || 85,
+                    margemLateral: Number(document.getElementById('decl-margem-lateral')?.value) || 25,
+                    tamanhoFonte: Number(document.getElementById('decl-tamanho-fonte')?.value) || 12,
+                    espacamentoLinha: Number(document.getElementById('decl-espacamento')?.value) || 1.8
+                };
+                try {
+                    localStorage.setItem('sigcas_declaracao_layout', JSON.stringify(this.state.db.settings.declaracaoLayout));
+                } catch (err) {
+                    console.warn('Não foi possível salvar no localStorage:', err);
+                }
+                this.showToast('Leiaute da declaração salvo com sucesso!', 'success');
+            },
+
+            carregarLeiauteDeclaracao() {
+                if (!this.state.db.settings.declaracaoLayout) {
+                    try {
+                        const saved = localStorage.getItem('sigcas_declaracao_layout');
+                        if (saved) this.state.db.settings.declaracaoLayout = JSON.parse(saved);
+                    } catch (err) {}
+                }
+                const l = this.state.db.settings.declaracaoLayout || {
+                    bgImage: '',
+                    textoTemplate:
+                        'Declaramos para os devidos fins que {{ALUNO}}, inscrito(a) no CPF nº {{CPF}}, ' +
+                        'encontra-se regularmente matriculado(a) na turma {{TURMA}} ({{NIVEL}}), ' +
+                        'com carga horária de {{CARGA_HORARIA}} horas, no período de {{PERIODO}}.\n\n' +
+                        'Por ser verdade, firmamos a presente declaração.\n\n' +
+                        'Natal/RN, {{DATA}}.',
+                    margemSuperior: 85,
+                    margemLateral: 25,
+                    tamanhoFonte: 12,
+                    espacamentoLinha: 1.8
+                };
+                const txt = document.getElementById('decl-texto-template');
+                if (txt && !txt.value) txt.value = l.textoTemplate;
+                const topo = document.getElementById('decl-margem-topo');
+                const lat = document.getElementById('decl-margem-lateral');
+                const fonte = document.getElementById('decl-tamanho-fonte');
+                const esp = document.getElementById('decl-espacamento');
+                if (topo) topo.value = l.margemSuperior ?? 85;
+                if (lat) lat.value = l.margemLateral ?? 25;
+                if (fonte) fonte.value = l.tamanhoFonte ?? 12;
+                if (esp) esp.value = l.espacamentoLinha ?? 1.8;
+                this.atualizarPreviewDeclaracao();
+            },
+
+            atualizarPreviewDeclaracao(dadosAluno = {}) {
+                const container = document.getElementById('decl-preview-a4');
+                const textoEl = document.getElementById('decl-preview-texto');
+                const assinaturaEl = document.getElementById('decl-preview-assinatura');
+                if (!container || !textoEl) return;
+
+                const l = this.state.db.settings.declaracaoLayout || {};
+                const coordinator = this.state.db.coordinator || {};
+                const topo = document.getElementById('decl-margem-topo')?.value || 85;
+                const lateral = document.getElementById('decl-margem-lateral')?.value || 25;
+                const fonte = document.getElementById('decl-tamanho-fonte')?.value || 12;
+                const espacamento = document.getElementById('decl-espacamento')?.value || 1.8;
+
+                container.style.backgroundImage = l.bgImage ? `url('${l.bgImage}')` : 'none';
+                container.style.padding = `${topo}mm ${lateral}mm 20mm ${lateral}mm`;
+
+                const dataHoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                const mapa = {
+                    '{{ALUNO}}': dadosAluno.nome || 'NOME DO(A) ALUNO(A)',
+                    '{{CPF}}': dadosAluno.cpf || '000.000.000-00',
+                    '{{TURMA}}': dadosAluno.turma || 'TURMA EXEMPLO',
+                    '{{NIVEL}}': dadosAluno.nivel || 'Básico I',
+                    '{{CARGA_HORARIA}}': dadosAluno.cargaHoraria || '60',
+                    '{{PERIODO}}': dadosAluno.periodo || '2026.2',
+                    '{{DATA}}': dadosAluno.data || dataHoje,
+                    '{{DIRECAO}}': coordinator.direcaoNome || 'Direção Geral — CAS Natal',
+                    '{{COORDENADOR}}': coordinator.nome || 'Coordenação do Curso'
+                };
+
+                let texto = document.getElementById('decl-texto-template')?.value || '';
+                Object.entries(mapa).forEach(([tag, val]) => {
+                    texto = texto.split(tag).join(val);
+                });
+
+                textoEl.style.fontSize = `${fonte}pt`;
+                textoEl.style.lineHeight = espacamento;
+                textoEl.textContent = texto;
+
+                if (assinaturaEl) {
+                    assinaturaEl.innerHTML = `
+                        <div class="inline-block border-t border-[#0F172A] pt-1 px-10 text-sm font-bold text-[#0F172A]">
+                            ${this.escapeHtml(coordinator.direcaoNome || 'Direção Geral — CAS Natal')}
+                        </div>
+                        <div class="text-xs text-[#334155]">
+                            ${this.escapeHtml(coordinator.direcaoCargo || 'Direção do CAS Natal • SEEC-RN')}
+                        </div>
+                    `;
+                }
+            },
+
             renderConfiguracoes() {
                 const { settings, coordinator } = this.state.db;
                 if (coordinator) {
@@ -5487,6 +6000,10 @@
                     document.getElementById('coord-cargo').value = coordinator.cargo || '';
                     document.getElementById('coord-email').value = coordinator.email || '';
                     document.getElementById('coord-senha').value = coordinator.senha || '';
+                    const dirNomeEl = document.getElementById('coord-direcao-nome');
+                    const dirCargoEl = document.getElementById('coord-direcao-cargo');
+                    if (dirNomeEl) dirNomeEl.value = coordinator.direcaoNome || '';
+                    if (dirCargoEl) dirCargoEl.value = coordinator.direcaoCargo || 'Direção do CAS Natal • SEEC-RN';
                 }
                 document.getElementById('cfg-max-aulas').value = settings.maxAulas;
                 document.getElementById('cfg-min-freq').value = settings.minFrequencia;
@@ -5501,7 +6018,9 @@
                     nome: document.getElementById('coord-nome').value.trim(),
                     cargo: document.getElementById('coord-cargo').value.trim(),
                     email: document.getElementById('coord-email').value.trim(),
-                    senha: document.getElementById('coord-senha').value.trim()
+                    senha: document.getElementById('coord-senha').value.trim(),
+                    direcaoNome: (document.getElementById('coord-direcao-nome')?.value || '').trim(),
+                    direcaoCargo: (document.getElementById('coord-direcao-cargo')?.value || '').trim() || 'Direção do CAS Natal • SEEC-RN'
                 };
                 await StorageService.updateCoordinator(newCoordinator);
                 await this.refreshData();
